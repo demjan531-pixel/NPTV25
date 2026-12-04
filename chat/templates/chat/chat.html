@@ -6,13 +6,13 @@
 
 {% block content %}
     <main id="main" class="shell room-layout chat-layout">
-        <aside class="chat-sidebar" aria-labelledby="online-title">
-            <div class="chat-sidebar-title">
-                <h2 id="online-title">Сейчас онлайн</h2>
+        <details class="chat-sidebar" open>
+            <summary class="chat-sidebar-title">
+                <span>Сейчас онлайн</span>
                 <span id="online-count" class="online-count">0</span>
-            </div>
+            </summary>
             <div id="active-users" class="active-users"></div>
-        </aside>
+        </details>
 
         <section class="room-panel" aria-labelledby="chat-title">
             <div class="room-heading">
@@ -27,6 +27,7 @@
                 {% for message in messages %}
                     <article class="chat-message{% if message.is_me %} own-message{% endif %}" data-message-id="{{ message.id }}">
                         <div class="message-meta">
+                            <span class="avatar" aria-hidden="true">{{ message.username|first }}</span>
                             {% if message.prefix %}
                                 <span class="user-prefix" style="color: {{ message.prefix_color }};">{{ message.prefix }}</span>
                             {% endif %}

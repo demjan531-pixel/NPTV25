@@ -8,23 +8,26 @@
 {% block content %}
     <main id="main" class="shell home">
         <section class="hero" aria-labelledby="hero-title">
-            <img class="hero-image" src="{% static 'community.webp' %}" width="1200" height="800" fetchpriority="high" alt="">
             <div class="hero-content">
-                <p class="hero-label"><span aria-hidden="true"></span> Сообщество NPTV25</p>
-                <h1 id="hero-title">Свои люди.<br><em>Общий чат.</em></h1>
-                <p class="hero-description">Место для нашей группы. Общаемся, делимся новостями и пробуем новые фишки сайта.</p>
+                <h1 id="hero-title">На связи,<br><em>NPTV25.</em></h1>
+                <p class="hero-description">Пространство нашей группы. Заходи в общий чат и следи за новостями сообщества.</p>
                 <div class="hero-actions">
-                    <a class="button button-accent" href="{% url 'chat' %}">Открыть чат <span aria-hidden="true">→</span></a>
+                    <a class="button button-accent" href="{% url 'chat' %}"><span aria-hidden="true">#</span> Открыть чат</a>
                     <a class="button button-hero" href="{% url 'news' %}">Читать новости</a>
                 </div>
+            </div>
+            <div class="cover-art">
+                <a class="photo-frame" href="{% static 'community-photo.png' %}" aria-label="Открыть фото сообщества полностью">
+                    <img class="hero-image" src="{% static 'community-cover.webp' %}" alt="Фото сообщества в красных и синих тонах" fetchpriority="high">
+                </a>
             </div>
         </section>
 
         <section class="home-section" aria-labelledby="sections-title">
-            <h2 id="sections-title">Разделы сайта</h2>
+            <h2 id="sections-title">Каналы</h2>
             <div class="section-grid">
                 <a class="section-card" href="{% url 'chat' %}">
-                    <span class="feature-icon feature-chat" aria-hidden="true"><span class="icon icon-chat"></span></span>
+                    <span class="feature-icon feature-chat" aria-hidden="true"><span class="channel-hash">#</span></span>
                     <span>
                         <strong>Общий чат</strong>
                         <span class="section-description">Переписывайся с группой и смотри, кто онлайн.</span>
@@ -32,7 +35,7 @@
                     <span class="card-arrow" aria-hidden="true"></span>
                 </a>
                 <a class="section-card" href="{% url 'news' %}">
-                    <span class="feature-icon feature-news" aria-hidden="true"><span class="icon icon-news"></span></span>
+                    <span class="feature-icon feature-news" aria-hidden="true"><span class="nav-icon news-icon"></span></span>
                     <span>
                         <strong>Новости</strong>
                         <span class="section-description">Узнавай об обновлениях сайта и объявлениях группы.</span>

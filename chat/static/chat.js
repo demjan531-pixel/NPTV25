@@ -51,6 +51,12 @@ function addMessage(data) {
     const meta = document.createElement("div");
     meta.className = "message-meta";
 
+    const avatar = document.createElement("span");
+    avatar.className = "avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = Array.from(data.username)[0];
+    meta.appendChild(avatar);
+
     if (data.prefix) {
         const prefix = document.createElement("span");
         prefix.className = "user-prefix";
@@ -252,3 +258,11 @@ input.addEventListener("input", updateSubmitButton);
 
 connectSocket();
 scrollToBottom();
+
+const mobileLayout = window.matchMedia("(max-width: 1000px)");
+const membersPanel = document.querySelector(".chat-sidebar");
+function resizeMembersPanel() {
+    membersPanel.open = !mobileLayout.matches;
+}
+resizeMembersPanel();
+mobileLayout.addEventListener("change", resizeMembersPanel);

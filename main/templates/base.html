@@ -3,8 +3,8 @@
 <html lang="ru">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f7f1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#16151c">
     <title>{% block title %}NPTV25{% endblock %}</title>
     {% block metadata %}{% endblock %}
     <link rel="stylesheet" href="{% static 'styles.css' %}">
@@ -12,17 +12,30 @@
 <body class="{% block body_class %}{% endblock %}">
     <a class="skip-link" href="#main">К содержанию</a>
     {% with page=request.resolver_match.url_name %}
-        <header class="site-header">
-            <div class="shell header-inner">
-                <a class="brand" href="{% url 'index' %}">
-                    <span class="brand-mark" aria-hidden="true"><span class="icon icon-chat"></span></span>
-                    NPTV25
+        <aside class="workspace-nav" aria-label="Сообщество NPTV25">
+            <a class="brand" href="{% url 'index' %}">
+                <span class="brand-mark" aria-hidden="true">N</span>
+                <span>NPTV25<small>Сообщество</small></span>
+            </a>
+            <nav class="site-nav" aria-label="Разделы сайта">
+                <a href="{% url 'index' %}"{% if page == 'index' %} aria-current="page"{% endif %}>
+                    <span class="nav-icon grid-icon" aria-hidden="true"></span>Обзор
                 </a>
-                <nav class="site-nav" aria-label="Разделы сайта">
-                    <a href="{% url 'index' %}"{% if page == 'index' %} aria-current="page"{% endif %}>Главная</a>
-                    <a href="{% url 'chat' %}"{% if page == 'chat' %} aria-current="page"{% endif %}>Чат</a>
-                    <a href="{% url 'news' %}"{% if page == 'news' %} aria-current="page"{% endif %}>Новости</a>
-                </nav>
+                <span class="nav-group">Каналы</span>
+                <a href="{% url 'chat' %}"{% if page == 'chat' %} aria-current="page"{% endif %}>
+                    <span class="nav-icon" aria-hidden="true">#</span>Общий чат
+                </a>
+                <a href="{% url 'news' %}"{% if page == 'news' %} aria-current="page"{% endif %}>
+                    <span class="nav-icon news-icon" aria-hidden="true"></span>Новости
+                </a>
+            </nav>
+            <a href="{% url 'terms' %}" class="rules-link"{% if page == 'terms' %} aria-current="page"{% endif %}>Пользовательское соглашение</a>
+        </aside>
+        <div class="workspace-main">
+            <header class="workspace-bar">
+                <div class="breadcrumb"><b>NPTV25</b><span aria-hidden="true">/</span>
+                    <span class="current-view">{% if page == 'chat' %}Общий чат{% elif page == 'news' %}Новости{% elif page == 'login' %}Вход{% elif page == 'register' %}Регистрация{% elif page == 'terms' %}Соглашение{% else %}Обзор{% endif %}</span>
+                </div>
                 <div class="header-actions">
                     {% if user.is_authenticated %}
                         <span class="account-name" title="{{ user.username }}">{{ user.username }}</span>
@@ -31,22 +44,17 @@
                             <button type="submit" class="button button-outline">Выйти</button>
                         </form>
                     {% else %}
-                        <a class="button button-plain" href="{% url 'login' %}"{% if page == 'login' %} aria-current="page"{% endif %}>Войти</a>
-                        <a class="button button-dark" href="{% url 'register' %}"{% if page == 'register' %} aria-current="page"{% endif %}>Регистрация</a>
+                        <a class="button button-plain" href="{% url 'login' %}">Войти</a>
+                        <a class="button button-dark" href="{% url 'register' %}">Регистрация</a>
                     {% endif %}
                 </div>
-            </div>
-        </header>
+            </header>
+            {% block content %}{% endblock %}
+            {% block footer %}
+                <footer class="site-footer"><a href="{% url 'terms' %}">Пользовательское соглашение</a></footer>
+            {% endblock %}
+        </div>
     {% endwith %}
-    {% block content %}{% endblock %}
-    {% block footer %}
-        <footer class="site-footer">
-            <div class="shell footer-inner">
-                <a class="wordmark" href="{% url 'index' %}">NPTV25</a>
-                <a href="{% url 'terms' %}">Пользовательское соглашение</a>
-            </div>
-        </footer>
-    {% endblock %}
     {% block scripts %}{% endblock %}
 </body>
 </html>
