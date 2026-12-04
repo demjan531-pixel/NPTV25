@@ -1,0 +1,14 @@
+{% for item in direct_messages %}
+<article class="direct-message" data-direct-message="{{ item.pk }}">
+    <a class="direct-avatar" href="{% url 'profile' item.sender_id %}" aria-label="Профиль {{ item.sender.username }}">
+        {% include "chat/avatar.html" with member=item.sender %}
+    </a>
+    <div class="direct-body">
+        <div class="message-meta">
+            <a class="message-author" href="{% url 'profile' item.sender_id %}">{{ item.sender.profile.display_name|default:item.sender.username }}</a>
+            <time datetime="{{ item.timestamp|date:'c' }}">{{ item.timestamp|date:"j E · H:i" }}</time>
+        </div>
+        <div class="message-text">{{ item.content }}</div>
+    </div>
+</article>
+{% endfor %}

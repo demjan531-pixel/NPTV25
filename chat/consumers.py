@@ -714,6 +714,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 "type": "message",
                 "id": event["id"],
                 "username": event["username"],
+                "user_id": event.get("user_id"),
+                "display_name": event.get("display_name", event["username"]),
+                "avatar_color": event.get("avatar_color", "violet"),
                 "prefix": event.get("prefix", ""),
                 "prefix_color": event.get(
                     "prefix_color",
@@ -1052,6 +1055,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
                 result.append({
                     "username": user["username"],
+                    "user_id": user["user_id"],
+                    "display_name": profile["display_name"] or user["username"],
+                    "avatar_color": profile["avatar_color"],
                     "prefix": profile["prefix"],
                     "prefix_color": profile[
                         "prefix_color"
@@ -1119,7 +1125,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
         return {
             "id": message.id,
+            "user_id": self.user.pk,
             "username": self.user.username,
+            "display_name": profile.display_name or self.user.username,
+            "avatar_color": profile.avatar_color,
             "prefix": profile.prefix or "",
             "prefix_color": getattr(
                 profile,
@@ -1148,6 +1157,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
         )
 
         return {
+            "display_name": profile.display_name,
+            "avatar_color": profile.avatar_color,
             "prefix": profile.prefix or "",
             "prefix_color": getattr(
                 profile,

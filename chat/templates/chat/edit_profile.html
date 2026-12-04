@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Редактировать профиль | NPTV25{% endblock %}
+{% block content %}
+<main class="shell profile-page" id="main">
+    <section class="settings-card">
+        <h1>Редактировать профиль</h1>
+        <form class="auth-form" method="post">
+            {% csrf_token %}
+            {% include "includes/form_fields.html" %}
+            <div class="form-actions">
+                <button class="button button-accent">Сохранить</button>
+                <a class="button" href="{% url 'profile' user.pk %}">Отмена</a>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

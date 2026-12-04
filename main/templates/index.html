@@ -5,13 +5,14 @@
 <main id="main" class="shell home">
     <div class="page-heading"><h1>Штаб группы</h1><time datetime="{% now 'Y-m-d' %}">{% now "j E" %}</time></div>
     <section class="poster" aria-label="Сообщество NPTV25">
-        <a class="poster-photo" href="{% static 'community-photo.png' %}" aria-label="Открыть фотографию группы"><img src="{% static 'community-cover.webp' %}" alt="Фотография из архива группы в красных и синих тонах" fetchpriority="high"></a>
         <div class="poster-copy">
-            <span class="radio-label">{% include "includes/icon.html" with name="radio" %} Внутренняя связь</span>
             <h2>NPTV<span>25</span></h2>
             <p>Свои на связи. Что там после пар?</p>
             <a class="button poster-button" href="{% url 'chat' %}">Зайти в чат {% include "includes/icon.html" with name="arrow" %}</a>
         </div>
+        <a class="poster-photo" href="{% static 'community-photo.png' %}" aria-label="Открыть фото в полном размере">
+            <img src="{% static 'community-photo.png' %}" width="1084" height="1451" alt="Фото из архива группы" fetchpriority="high">
+        </a>
     </section>
     <div class="home-columns">
         <section class="channel-section">
@@ -35,11 +36,13 @@
                 {% include "includes/icon.html" with name="chevron" %}
             </a>
         </section>
-        {% if poll %}
-        <section class="poll-section" aria-labelledby="poll-title">
-            <h2>Голосовалка</h2>
+        <section class="poll-section" aria-labelledby="poll-heading">
+            <div class="poll-heading">
+                <h2 id="poll-heading">Голосование</h2>
+                {% if can_create_poll %}<a class="button button-outline" href="{% url 'create_poll' %}">+ Новый опрос</a>{% endif %}
+            </div>
+            {% if poll %}
             <div class="poll-card">
-                <div class="poll-top">{% include "includes/icon.html" with name="poll" %}<span>Опрос группы</span></div>
                 <h3 id="poll-title">{{ poll.question }}</h3>
                 <form action="{% url 'vote' poll.pk %}" method="post">
                     {% csrf_token %}
@@ -53,8 +56,8 @@
                 </form>
                 <p class="poll-foot">Голосов · {{ total }}{% if not user.is_authenticated %}<a href="{% url 'login' %}?next=/">Войти и выбрать</a>{% endif %}</p>
             </div>
+            {% else %}<p class="poll-card">Пока нет опросов.</p>{% endif %}
         </section>
-        {% endif %}
     </div>
     <details class="about-group"><summary>О группе и старых мемах</summary>
         <p>Между парами здесь тестируют новые фичи. Баги кидай в <a href="{% url 'chat' %}">общий чат</a>. А кто искал бесплатные роблоксы — <a href="https://xn--80aneakq8a4c.xn--p1ai/" rel="noopener noreferrer" target="_blank">та самая ссылка</a>.</p>

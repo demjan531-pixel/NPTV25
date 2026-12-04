@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if peer %}{{ peer.username }} · {% endif %}Личные сообщения | NPTV25{% endblock %}
+{% block body_class %}{% if peer %}room-page{% endif %}{% endblock %}
+{% block content %}
+<main id="main" class="{% if peer %}room-layout direct-layout{% else %}shell inbox-layout{% endif %}">
+    <aside class="inbox-sidebar" aria-label="Диалоги">
+        <a class="inbox-new button button-outline" href="{% url 'inbox' %}">{% include "includes/icon.html" with name="people" %} Найти участника</a>
+        <h2>Диалоги</h2>
+        {% for member in threads %}
+            <a class="contact-row{% if member.unread %} unread{% endif %}" href="{% url 'direct_thread' member.pk %}"{% if peer.pk == member.pk %} aria-current="page"{% endif %}>
+                {% include "chat/avatar.html" %}
+                <span>{{ member.profile.display_name|default:member.username }}</span>
+                {% if member.unread %}<span class="unread-dot" aria-label="Непрочитанные сообщения"></span>{% endif %}
+            </a>
+        {% empty %}
+            <p>Пока нет диалогов</p>
+        {% endfor %}
+    </aside>
+    {% if peer %}
+        <section class="room-panel direct-panel" aria-labelledby="thread-title">
+            <div class="room-heading">
+                <a class="thread-back button" href="{% url 'inbox' %}">← Диалоги</a>
+                <a class="thread-peer" href="{% url 'profile' peer.pk %}">
+                    {% include "chat/avatar.html" with member=peer %}
+                    <h1 id="thread-title">{{ peer.profile.display_name|default:peer.username }}</h1>
+                </a>
+            </div>
+            <div id="direct-messages" class="room-messages" role="log" aria-label="Личная переписка" tabindex="0">
+                {% if older %}<a class="button button-outline history-link" href="?before={{ older }}">Ранние сообщения</a>{% endif %}
+                {% include "chat/direct_messages.html" %}
+                {% if not latest %}<p id="direct-empty" class="room-empty">Напиши первое сообщение</p>{% endif %}
+            </div>
+            {% if browsing_history %}
+                <a class="button history-link" href="{% url 'direct_thread' peer.pk %}">К последним сообщениям</a>
+            {% else %}
+                <form id="direct-form" action="{% url 'direct_thread' peer.pk %}" method="post" class="composer"
+                      data-updates="{% url 'direct_updates' peer.pk %}" data-read="{% url 'direct_read' peer.pk %}" data-latest="{{ latest }}">
+                    {% csrf_token %}
+                    {{ form.content }}
+                    <button class="button button-accent">Отправить</button>
+                </form>
+                <div id="direct-feedback" class="form-errors direct-feedback" role="status">{{ form.content.errors }}</div>
+            {% endif %}
+        </section>
+    {% else %}
+        <section class="member-directory">
+            <div class="page-heading"><h1>Участники</h1></div>
+            <form method="get" class="library-search">
+                {% include "includes/icon.html" with name="search" %}
+                <input type="search" name="q" maxlength="150" value="{{ query }}" aria-label="Имя участника" placeholder="Найти по имени">
+                <button class="button button-accent">Найти</button>
+            </form>
+            <div class="contact-list">
+                {% for member in contacts %}
+                    <div class="directory-row">
+                        <a class="contact-row" href="{% url 'profile' member.pk %}">
+                            {% include "chat/avatar.html" %}
+                            <span>{{ member.profile.display_name|default:member.username }}<small>@{{ member.username }}</small></span>
+                        </a>
+                        <a class="button button-outline" href="{% url 'direct_thread' member.pk %}">Написать</a>
+                    </div>
+                {% empty %}
+                    <p class="library-empty">{% if query %}Никого не нашли по этому имени.{% else %}Других участников пока нет.{% endif %}</p>
+                {% endfor %}
+            </div>
+            {% if contacts.has_other_pages %}
+            <nav class="pagination" aria-label="Страницы участников">
+                {% if contacts.has_previous %}<a href="{% querystring page=contacts.previous_page_number %}">← Назад</a>{% endif %}
+                <span>{{ contacts.number }} / {{ contacts.paginator.num_pages }}</span>
+                {% if contacts.has_next %}<a href="{% querystring page=contacts.next_page_number %}">Дальше →</a>{% endif %}
+            </nav>
+            {% endif %}
+        </section>
+    {% endif %}
+</main>
+{% endblock %}
+{% block footer %}{% if not peer %}{{ block.super }}{% endif %}{% endblock %}
+{% block scripts %}{% if peer and not browsing_history %}<script src="{% static 'direct.js' %}" defer></script>{% endif %}{% endblock %}

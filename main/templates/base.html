@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-    <meta name="theme-color" content="#141719">
+    <meta name="theme-color" content="#191c24">
     <title>{% block title %}NPTV25{% endblock %}</title>
     {% block metadata %}{% endblock %}
     <link rel="stylesheet" href="{% static 'styles.css' %}">
@@ -15,7 +15,7 @@
         <aside class="workspace-nav" aria-label="Сообщество NPTV25">
             <a class="brand" href="{% url 'index' %}">
                 <span class="brand-mark" aria-hidden="true">N<span>′</span></span>
-                <span>NPTV<span class="brand-number">25</span><small>Штаб группы</small></span>
+                <span>NPTV<span class="brand-number">25</span><small>Сообщество</small></span>
             </a>
             <nav class="site-nav" aria-label="Разделы сайта">
                 <a href="{% url 'index' %}"{% if page == 'index' %} aria-current="page"{% endif %}>
@@ -29,6 +29,9 @@
                     {% include "includes/icon.html" with name="news" %} Новости
                 </a>
                 <span class="nav-group">Личное</span>
+                <a href="{% url 'inbox' %}"{% if page == 'inbox' or page == 'direct_thread' %} aria-current="page"{% endif %}>
+                    {% include "includes/icon.html" with name="chat" %} <span class="desktop-label">Личные сообщения</span><span class="mobile-label">Личные</span>
+                </a>
                 <a href="{% url 'saved' %}"{% if page == 'saved' %} aria-current="page"{% endif %}>
                     {% include "includes/icon.html" with name="bookmark" %} Избранное
                 </a>
@@ -38,12 +41,15 @@
         <div class="workspace-main">
             <header class="workspace-bar">
                 <div class="breadcrumb"><b>NPTV25</b><span aria-hidden="true">/</span>
-                    <span class="current-view">{% if page == 'chat' %}Общий чат{% elif page == 'news' %}Новости{% elif page == 'login' %}Вход{% elif page == 'register' %}Регистрация{% elif page == 'terms' %}Соглашение{% elif page == 'saved' %}Избранное{% elif page == 'search' %}Поиск{% else %}Главная{% endif %}</span>
+                    <span class="current-view">{% if page == 'chat' %}Общий чат{% elif page == 'news' %}Новости{% elif page == 'login' %}Вход{% elif page == 'register' %}Регистрация{% elif page == 'terms' %}Соглашение{% elif page == 'profile' or page == 'edit_profile' %}Профиль{% elif page == 'inbox' or page == 'direct_thread' %}Личные сообщения{% elif page == 'create_poll' %}Новый опрос{% elif page == 'saved' %}Избранное{% elif page == 'search' %}Поиск{% else %}Главная{% endif %}</span>
                 </div>
                 <div class="header-actions">
                     <a class="header-search" href="{% url 'search' %}" aria-label="Поиск по чату">{% include "includes/icon.html" with name="search" %}<span>Поиск по чату</span></a>
                     {% if user.is_authenticated %}
-                        <span class="account-name" title="{{ user.username }}">{{ user.username }}</span>
+                        <a class="account-link" href="{% url 'profile' user.pk %}" aria-label="Мой профиль" title="{{ user.username }}">
+                            {% include "chat/avatar.html" with member=user %}
+                            <span class="account-name">{{ user.profile.display_name|default:user.username }}</span>
+                        </a>
                         <form action="{% url 'logout' %}" method="post">
                             {% csrf_token %}
                             <button type="submit" class="button button-outline">Выйти</button>

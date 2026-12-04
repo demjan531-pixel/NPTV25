@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Новый опрос | NPTV25{% endblock %}
+{% block content %}
+<main class="shell profile-page" id="main">
+    <section class="settings-card">
+        <h1>Новый опрос</h1>
+        <p class="auth-description">После публикации этот опрос появится на главной вместо текущего.</p>
+        <form class="auth-form" method="post">
+            {% csrf_token %}
+            {% include "includes/form_fields.html" %}
+            <div class="form-actions">
+                <button class="button button-accent">Опубликовать опрос</button>
+                <a class="button" href="{% url 'index' %}">Отмена</a>
+            </div>
+        </form>
+    </section>
+</main>
+{% endblock %}

@@ -38,6 +38,13 @@ function addDeleteButton(meta, id) {
     meta.appendChild(button);
 }
 
+function profileLink(user, className) {
+    const link = document.createElement(user.user_id ? "a" : "span");
+    link.className = className;
+    if (user.user_id) link.href = form.dataset.profileUrl.replace("/0/", `/${user.user_id}/`);
+    return link;
+}
+
 function addMessage(data) {
     const shouldScroll = isNearBottom();
     removeEmptyState();
@@ -51,11 +58,14 @@ function addMessage(data) {
     const meta = document.createElement("div");
     meta.className = "message-meta";
 
+    const displayName = data.display_name || data.username;
+    const avatarLink = profileLink(data, "chat-avatar");
+    avatarLink.setAttribute("aria-label", `Профиль ${data.username}`);
     const avatar = document.createElement("span");
-    avatar.className = "avatar";
+    avatar.className = "avatar avatar-" + (data.avatar_color || "violet");
     avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = Array.from(data.username)[0];
-    meta.appendChild(avatar);
+    avatar.textContent = Array.from(displayName)[0];
+    avatarLink.appendChild(avatar);
 
     if (data.prefix) {
         const prefix = document.createElement("span");
@@ -65,8 +75,8 @@ function addMessage(data) {
         meta.appendChild(prefix);
     }
 
-    const username = document.createElement("strong");
-    username.textContent = data.username;
+    const username = profileLink(data, "message-author");
+    username.textContent = displayName;
     meta.appendChild(username);
 
     if (data.is_admin) {
@@ -88,7 +98,7 @@ function addMessage(data) {
     text.className = "message-text";
     text.textContent = data.text;
 
-    article.append(meta, text);
+    article.append(avatarLink, meta, text);
     messages.appendChild(article);
     if (shouldScroll) scrollToBottom();
 }
@@ -123,9 +133,8 @@ function renderUsers(users) {
             item.appendChild(prefix);
         }
 
-        const name = document.createElement("span");
-        name.className = "active-user-name";
-        name.textContent = user.username;
+        const name = profileLink(user, "active-user-name");
+        name.textContent = user.display_name || user.username;
         name.title = user.username;
 
         if (user.username === currentUsername) name.classList.add("current-user");

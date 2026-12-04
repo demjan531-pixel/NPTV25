@@ -1,18 +1,20 @@
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
-from django.http import HttpResponseBadRequest
+from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.views.decorators.http import require_POST
-from chat.models import Message, NewsMessage, Poll, Vote
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+
+from chat.forms import PollForm
+from chat.models import Message, NewsMessage, Poll, Vote
 
 from .forms import RegisterForm
 
 
 def index(request):
     poll = Poll.objects.order_by("-pk").first()
-    context = {"poll": poll}
+    context = {"poll": poll, "can_create_poll": request.user.is_staff or request.user.is_superuser}
     if poll:
         totals = dict(poll.votes.values_list("choice").annotate(total=Count("pk")))
         total = sum(totals.values())
@@ -24,7 +26,7 @@ def index(request):
             choices=[
                 {"id": i, "label": label, "selected": i == selected,
                  "percent": round(100 * totals.get(i, 0) / total) if total else 0}
-                for i, label in enumerate((poll.first, poll.second, poll.third), 1)
+                for i, label in enumerate(poll.options, 1)
             ],
         )
     if request.user.is_authenticated:
@@ -37,12 +39,25 @@ def index(request):
 @login_required
 @require_POST
 def vote(request, pk):
+    poll = Poll.objects.order_by("-pk").first()
+    if poll is None or pk != poll.pk:
+        return redirect("index")
     choice = request.POST.get("choice")
-    if choice not in ("1", "2", "3"):
+    if choice not in {str(i) for i in range(1, len(poll.options) + 1)}:
         return HttpResponseBadRequest()
-    if pk == Poll.objects.order_by("-pk").values_list("pk", flat=True).first():
-        Vote.objects.update_or_create(user=request.user, poll_id=pk, defaults={"choice": int(choice)})
+    Vote.objects.update_or_create(user=request.user, poll=poll, defaults={"choice": int(choice)})
     return redirect("index")
+
+
+@login_required
+def create_poll(request):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return HttpResponseForbidden("Опросы могут создавать только администраторы.")
+    form = PollForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("index")
+    return render(request, "poll_form.html", {"form": form})
 
 
 def register(request):

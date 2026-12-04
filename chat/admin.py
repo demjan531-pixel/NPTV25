@@ -1,4 +1,5 @@
 from django.contrib import admin
+from .forms import PollForm
 from .models import Message, NewsMessage, Poll, UserProfile
 
 
@@ -23,4 +24,6 @@ class UserProfileAdmin(admin.ModelAdmin):
     search_fields = ('user__username', 'prefix')
 
 
-admin.site.register(Poll)
+@admin.register(Poll)
+class PollAdmin(admin.ModelAdmin):
+    form = PollForm

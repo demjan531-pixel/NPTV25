@@ -31,7 +31,10 @@ def chat_page(request):
 
         messages.append({
             "id": message.id,
+            "user_id": message.user_id,
             "username": message.user.username,
+            "display_name": getattr(profile, "display_name", "") or message.user.username,
+            "avatar_color": getattr(profile, "avatar_color", "violet"),
             "prefix": getattr(profile, "prefix", "") or "",
             "prefix_color": getattr(profile, "prefix_color", "") or "",
             "is_admin": (
