@@ -1,0 +1,1 @@
+<button type="button" class="bookmark-button" data-bookmark="{% url 'bookmark' pk %}" aria-pressed="{{ saved|yesno:'true,false' }}" aria-label="В избранном" title="{% if saved %}Убрать из избранного{% else %}В избранное{% endif %}">{% include "includes/icon.html" with name="bookmark" %}</button>

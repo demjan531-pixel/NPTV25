@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Message, NewsMessage, UserProfile
+from .models import Message, NewsMessage, Poll, UserProfile
 
 
 @admin.register(Message)
@@ -21,3 +21,6 @@ class UserProfileAdmin(admin.ModelAdmin):
     list_display = ('user', 'prefix', 'is_muted', 'muted_until', 'is_banned')
     list_filter = ('is_banned', 'is_muted')
     search_fields = ('user__username', 'prefix')
+
+
+admin.site.register(Poll)

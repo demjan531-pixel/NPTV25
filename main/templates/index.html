@@ -1,70 +1,63 @@
 {% extends "base.html" %}
 {% load static %}
-
-{% block metadata %}
-    <meta name="description" content="Сайт сообщества NPTV25. Общий чат группы и новости проекта.">
-{% endblock %}
-
+{% block metadata %}<meta name="description" content="Штаб NPTV25. Общий чат, объявления и голосовалки группы.">{% endblock %}
 {% block content %}
-    <main id="main" class="shell home">
-        <section class="hero" aria-labelledby="hero-title">
-            <div class="hero-content">
-                <h1 id="hero-title">На связи,<br><em>NPTV25.</em></h1>
-                <p class="hero-description">Пространство нашей группы. Заходи в общий чат и следи за новостями сообщества.</p>
-                <div class="hero-actions">
-                    <a class="button button-accent" href="{% url 'chat' %}"><span aria-hidden="true">#</span> Открыть чат</a>
-                    <a class="button button-hero" href="{% url 'news' %}">Читать новости</a>
-                </div>
-            </div>
-            <div class="cover-art">
-                <a class="photo-frame" href="{% static 'community-photo.png' %}" aria-label="Открыть фото сообщества полностью">
-                    <img class="hero-image" src="{% static 'community-cover.webp' %}" alt="Фото сообщества в красных и синих тонах" fetchpriority="high">
+<main id="main" class="shell home">
+    <div class="page-heading"><h1>Штаб группы</h1><time datetime="{% now 'Y-m-d' %}">{% now "j E" %}</time></div>
+    <section class="poster" aria-label="Сообщество NPTV25">
+        <a class="poster-photo" href="{% static 'community-photo.png' %}" aria-label="Открыть фотографию группы"><img src="{% static 'community-cover.webp' %}" alt="Фотография из архива группы в красных и синих тонах" fetchpriority="high"></a>
+        <div class="poster-copy">
+            <span class="radio-label">{% include "includes/icon.html" with name="radio" %} Внутренняя связь</span>
+            <h2>NPTV<span>25</span></h2>
+            <p>Свои на связи. Что там после пар?</p>
+            <a class="button poster-button" href="{% url 'chat' %}">Зайти в чат {% include "includes/icon.html" with name="arrow" %}</a>
+        </div>
+    </section>
+    <div class="home-columns">
+        <section class="channel-section">
+            <h2>Каналы</h2>
+            <div class="channel-list">
+                <a class="channel-row" href="{% url 'chat' %}">
+                    <span class="tile tile-chat">{% include "includes/icon.html" with name="hash" %}</span>
+                    <span class="row-copy"><strong>Общий чат</strong><small>{% if last_chat %}{{ last_chat.user.username }} · {{ last_chat.content|truncatechars:90 }}{% else %}Пары, мемы и всё остальное{% endif %}</small></span>
+                    {% include "includes/icon.html" with name="chevron" %}
+                </a>
+                <a class="channel-row" href="{% url 'news' %}">
+                    <span class="tile tile-news">{% include "includes/icon.html" with name="news" %}</span>
+                    <span class="row-copy"><strong>Новости</strong><small>{% if last_news %}{{ last_news.content|truncatechars:90 }}{% else %}Объявления от админов{% endif %}</small></span>
+                    {% include "includes/icon.html" with name="chevron" %}
                 </a>
             </div>
+            <h2 class="personal-heading">Под рукой</h2>
+            <a class="channel-row personal-row" href="{% url 'saved' %}">
+                <span class="tile tile-saved">{% include "includes/icon.html" with name="bookmark" %}</span>
+                <span class="row-copy"><strong>Избранное</strong><small>{% if user.is_authenticated %}Сохранено сообщений · {{ saved_count }}{% else %}Твои закладки из общего чата{% endif %}</small></span>
+                {% include "includes/icon.html" with name="chevron" %}
+            </a>
         </section>
-
-        <section class="home-section" aria-labelledby="sections-title">
-            <h2 id="sections-title">Каналы</h2>
-            <div class="section-grid">
-                <a class="section-card" href="{% url 'chat' %}">
-                    <span class="feature-icon feature-chat" aria-hidden="true"><span class="channel-hash">#</span></span>
-                    <span>
-                        <strong>Общий чат</strong>
-                        <span class="section-description">Переписывайся с группой и смотри, кто онлайн.</span>
-                    </span>
-                    <span class="card-arrow" aria-hidden="true"></span>
-                </a>
-                <a class="section-card" href="{% url 'news' %}">
-                    <span class="feature-icon feature-news" aria-hidden="true"><span class="nav-icon news-icon"></span></span>
-                    <span>
-                        <strong>Новости</strong>
-                        <span class="section-description">Узнавай об обновлениях сайта и объявлениях группы.</span>
-                    </span>
-                    <span class="card-arrow" aria-hidden="true"></span>
-                </a>
+        {% if poll %}
+        <section class="poll-section" aria-labelledby="poll-title">
+            <h2>Голосовалка</h2>
+            <div class="poll-card">
+                <div class="poll-top">{% include "includes/icon.html" with name="poll" %}<span>Опрос группы</span></div>
+                <h3 id="poll-title">{{ poll.question }}</h3>
+                <form action="{% url 'vote' poll.pk %}" method="post">
+                    {% csrf_token %}
+                    {% for choice in choices %}
+                        {% if user.is_authenticated %}<button name="choice" value="{{ choice.id }}" class="poll-option" aria-pressed="{{ choice.selected|yesno:'true,false' }}">{% else %}<a class="poll-option" href="{% url 'login' %}?next=/">{% endif %}
+                            <span class="poll-fill" style="width: {{ choice.percent }}%"></span>
+                            <span class="poll-label">{% if choice.selected %}{% include "includes/icon.html" with name="check" %}{% endif %}{{ choice.label }}</span>
+                            <span class="percent">{{ choice.percent }}%</span>
+                        {% if user.is_authenticated %}</button>{% else %}</a>{% endif %}
+                    {% endfor %}
+                </form>
+                <p class="poll-foot">Голосов · {{ total }}{% if not user.is_authenticated %}<a href="{% url 'login' %}?next=/">Войти и выбрать</a>{% endif %}</p>
             </div>
         </section>
-
-        <section class="home-section faq" aria-labelledby="faq-title">
-            <h2 id="faq-title">О проекте</h2>
-            <div class="faq-list">
-                <details>
-                    <summary>Что такое NPTV25?</summary>
-                    <p>Так называется наша группа. Сайт сделали для общения и экспериментов с новыми функциями.</p>
-                </details>
-                <details>
-                    <summary>Как часто появляются обновления?</summary>
-                    <p>Когда получается выкроить время между парами и сном. О новых функциях пишем в <a href="{% url 'news' %}">новостях</a>.</p>
-                </details>
-                <details>
-                    <summary>Куда писать, если что-то сломалось?</summary>
-                    <p>Напиши в <a href="{% url 'chat' %}">общий чат</a> или лично администратору.</p>
-                </details>
-                <details>
-                    <summary>Где обещанные бесплатные роблоксы?</summary>
-                    <p>Это шутка, которая осталась с первой версии сайта. <a href="https://xn--80aneakq8a4c.xn--p1ai/" target="_blank" rel="noopener noreferrer">Открыть ссылку из шутки</a>.</p>
-                </details>
-            </div>
-        </section>
-    </main>
+        {% endif %}
+    </div>
+    <details class="about-group"><summary>О группе и старых мемах</summary>
+        <p>Между парами здесь тестируют новые фичи. Баги кидай в <a href="{% url 'chat' %}">общий чат</a>. А кто искал бесплатные роблоксы — <a href="https://xn--80aneakq8a4c.xn--p1ai/" rel="noopener noreferrer" target="_blank">та самая ссылка</a>.</p>
+    </details>
+</main>
 {% endblock %}

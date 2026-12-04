@@ -79,6 +79,9 @@ function addMessage(data) {
     const time = document.createElement("time");
     time.textContent = data.created_at;
     meta.appendChild(time);
+    const bookmark = document.getElementById("new-bookmark").content.firstElementChild.cloneNode(true);
+    bookmark.dataset.bookmark = bookmark.dataset.bookmark.replace("/0/", `/${data.id}/`);
+    meta.appendChild(bookmark);
     addDeleteButton(meta, data.id);
 
     const text = document.createElement("div");
@@ -239,6 +242,7 @@ form.addEventListener("submit", event => {
 
     socket.send(JSON.stringify({type: "message", message: text}));
     input.value = "";
+    storeDraft();
     updateSubmitButton();
     input.focus();
 });
@@ -254,7 +258,22 @@ messages.addEventListener("click", event => {
     socket.send(JSON.stringify({type: "delete_message", id:id}));
 });
 
-input.addEventListener("input", updateSubmitButton);
+const draftKey = "nptv25:chat:draft:" + form.dataset.userId;
+function storeDraft() {
+    try {
+        if (input.value) localStorage.setItem(draftKey, input.value);
+        else localStorage.removeItem(draftKey);
+    } catch {
+        // Chat remains usable when the browser disables local storage.
+    }
+}
+try {
+    input.value = localStorage.getItem(draftKey) || "";
+} catch {}
+input.addEventListener("input", () => {
+    storeDraft();
+    updateSubmitButton();
+});
 
 connectSocket();
 scrollToBottom();

@@ -16,6 +16,7 @@ urlpatterns = [
     path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
     path('register/', views.register, name='register'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+    path('poll/<int:pk>/vote/', views.vote, name='vote'),
     path('terms/', views.terms, name='terms'),
     path('chat/', include('chat.urls')),
     path('news/', chat_views.news_page, name='news'),

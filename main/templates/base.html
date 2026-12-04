@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-    <meta name="theme-color" content="#16151c">
+    <meta name="theme-color" content="#141719">
     <title>{% block title %}NPTV25{% endblock %}</title>
     {% block metadata %}{% endblock %}
     <link rel="stylesheet" href="{% static 'styles.css' %}">
@@ -14,29 +14,34 @@
     {% with page=request.resolver_match.url_name %}
         <aside class="workspace-nav" aria-label="Сообщество NPTV25">
             <a class="brand" href="{% url 'index' %}">
-                <span class="brand-mark" aria-hidden="true">N</span>
-                <span>NPTV25<small>Сообщество</small></span>
+                <span class="brand-mark" aria-hidden="true">N<span>′</span></span>
+                <span>NPTV<span class="brand-number">25</span><small>Штаб группы</small></span>
             </a>
             <nav class="site-nav" aria-label="Разделы сайта">
                 <a href="{% url 'index' %}"{% if page == 'index' %} aria-current="page"{% endif %}>
-                    <span class="nav-icon grid-icon" aria-hidden="true"></span>Обзор
+                    {% include "includes/icon.html" with name="hub" %} Главная
                 </a>
                 <span class="nav-group">Каналы</span>
                 <a href="{% url 'chat' %}"{% if page == 'chat' %} aria-current="page"{% endif %}>
-                    <span class="nav-icon" aria-hidden="true">#</span>Общий чат
+                    {% include "includes/icon.html" with name="hash" %} Общий чат
                 </a>
                 <a href="{% url 'news' %}"{% if page == 'news' %} aria-current="page"{% endif %}>
-                    <span class="nav-icon news-icon" aria-hidden="true"></span>Новости
+                    {% include "includes/icon.html" with name="news" %} Новости
+                </a>
+                <span class="nav-group">Личное</span>
+                <a href="{% url 'saved' %}"{% if page == 'saved' %} aria-current="page"{% endif %}>
+                    {% include "includes/icon.html" with name="bookmark" %} Избранное
                 </a>
             </nav>
-            <a href="{% url 'terms' %}" class="rules-link"{% if page == 'terms' %} aria-current="page"{% endif %}>Пользовательское соглашение</a>
+            <a href="{% url 'terms' %}" class="rules-link"{% if page == 'terms' %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="book" %} Соглашение</a>
         </aside>
         <div class="workspace-main">
             <header class="workspace-bar">
                 <div class="breadcrumb"><b>NPTV25</b><span aria-hidden="true">/</span>
-                    <span class="current-view">{% if page == 'chat' %}Общий чат{% elif page == 'news' %}Новости{% elif page == 'login' %}Вход{% elif page == 'register' %}Регистрация{% elif page == 'terms' %}Соглашение{% else %}Обзор{% endif %}</span>
+                    <span class="current-view">{% if page == 'chat' %}Общий чат{% elif page == 'news' %}Новости{% elif page == 'login' %}Вход{% elif page == 'register' %}Регистрация{% elif page == 'terms' %}Соглашение{% elif page == 'saved' %}Избранное{% elif page == 'search' %}Поиск{% else %}Главная{% endif %}</span>
                 </div>
                 <div class="header-actions">
+                    <a class="header-search" href="{% url 'search' %}" aria-label="Поиск по чату">{% include "includes/icon.html" with name="search" %}<span>Поиск по чату</span></a>
                     {% if user.is_authenticated %}
                         <span class="account-name" title="{{ user.username }}">{{ user.username }}</span>
                         <form action="{% url 'logout' %}" method="post">

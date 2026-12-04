@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if saved_only %}Избранное{% else %}Поиск по чату{% endif %} | NPTV25{% endblock %}
+{% block content %}
+<main class="shell library-page" id="main">
+    <div class="page-heading"><h1>{% if saved_only %}Избранное{% else %}Поиск по чату{% endif %}</h1></div>
+    <form method="get" class="library-search">
+        {% include "includes/icon.html" with name="search" %}
+        <input type="search" name="q" maxlength="160" value="{{ query }}" aria-label="Текст сообщения или имя участника" placeholder="Текст или имя участника">
+        <button class="button button-accent">Найти</button>
+    </form>
+    <div class="results" {% if saved_only %}data-saved-list{% endif %}>
+        {% for item in page_obj %}
+            <article class="result-item">
+                <div class="message-meta"><span class="avatar" aria-hidden="true">{{ item.user.username|first }}</span><strong>{{ item.user.username }}</strong>
+                    <time datetime="{{ item.timestamp|date:'c' }}">{{ item.timestamp|date:"d.m.Y · H:i" }}</time>
+                    {% include "chat/bookmark.html" with pk=item.pk saved=item.is_saved %}
+                </div>
+                <div class="news-text">{{ item.content }}</div>
+            </article>
+        {% empty %}
+            <div class="library-empty">{% include "includes/icon.html" with name="search" %}
+                {% if query %}<h2>Совпадений нет</h2><p>Попробуй часть слова или имя участника.</p>
+                {% elif saved_only %}<h2>Закладок пока нет</h2><p>Нажми на закладку рядом с сообщением в <a href="{% url 'chat' %}">общем чате</a>.</p>
+                {% else %}<h2>Что ищем?</h2><p>Поиск охватывает всю историю общего чата.</p>{% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav class="pagination" aria-label="Страницы результатов">
+        {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">← Назад</a>{% endif %}
+        <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">Дальше →</a>{% endif %}
+    </nav>
+    {% endif %}
+    <div hidden>{% csrf_token %}</div>
+    <p id="bookmark-feedback" class="bookmark-feedback" role="status"></p>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'bookmarks.js' %}" defer></script>{% endblock %}

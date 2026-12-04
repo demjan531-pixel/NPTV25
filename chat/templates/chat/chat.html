@@ -36,6 +36,7 @@
                                 <span class="admin-badge">АДМИН</span>
                             {% endif %}
                             <time>{{ message.created_at }}</time>
+                            {% include "chat/bookmark.html" with pk=message.id saved=message.is_saved %}
                             {% if is_admin %}
                                 <button type="button" class="delete-message" data-delete-id="{{ message.id }}" title="Удалить сообщение" aria-label="Удалить сообщение">×</button>
                             {% endif %}
@@ -47,14 +48,17 @@
                 {% endfor %}
             </div>
 
-            <form id="message-form" class="composer" data-username="{{ user.username }}" data-is-admin="{{ is_admin|yesno:'true,false' }}">
+            <form id="message-form" class="composer" data-user-id="{{ user.pk }}" data-username="{{ user.username }}" data-is-admin="{{ is_admin|yesno:'true,false' }}">
+                {% csrf_token %}
                 <input id="message-input" type="text" maxlength="2000" autocomplete="off" aria-label="Сообщение" placeholder="Написать сообщение…">
                 <button type="submit" class="button button-accent" disabled>Отправить</button>
             </form>
+            <p id="bookmark-feedback" class="bookmark-feedback" role="status"></p>
+            <template id="new-bookmark">{% include "chat/bookmark.html" with pk=0 saved=False %}</template>
             <template id="chat-empty-state">{% include "chat/chat_empty.html" %}</template>
         </section>
     </main>
 {% endblock %}
 
 {% block footer %}{% endblock %}
-{% block scripts %}<script src="{% static 'chat.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'bookmarks.js' %}" defer></script><script src="{% static 'chat.js' %}" defer></script>{% endblock %}
