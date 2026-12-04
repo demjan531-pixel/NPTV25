@@ -1,17 +1,48 @@
 from django import forms
 
 from .models import DirectMessage, Poll, UserProfile
+from .profile_images import prepare_profile_image
 
 
 class ProfileForm(forms.ModelForm):
+    avatar_upload = forms.FileField(label="Аватарка", required=False)
+    banner_upload = forms.FileField(label="Шапка", required=False)
+    remove_avatar = forms.BooleanField(label="Убрать аватарку", required=False)
+    remove_banner = forms.BooleanField(label="Убрать шапку", required=False)
+
     class Meta:
         model = UserProfile
-        fields = ["display_name", "bio", "avatar_color"]
-        labels = {"display_name": "Имя на сайте", "bio": "О себе", "avatar_color": "Цвет аватара"}
+        fields = ["display_name", "status_text", "bio", "avatar_color", "banner_color"]
+        labels = {
+            "display_name": "Имя на сайте", "status_text": "Статус", "bio": "О себе",
+            "avatar_color": "Цвет аватара", "banner_color": "Цвет шапки",
+        }
         widgets = {
             "display_name": forms.TextInput(attrs={"placeholder": "Имя или ник"}),
+            "status_text": forms.TextInput(attrs={"placeholder": "Чем сейчас занят?"}),
             "bio": forms.Textarea(attrs={"rows": 4}),
         }
+
+    def __init__(self, *args, can_use_gif=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.can_use_gif = can_use_gif
+        accept = "image/jpeg,image/png,image/webp"
+        if can_use_gif:
+            accept += ",image/gif"
+        for field in ("avatar_upload", "banner_upload"):
+            self.fields[field].widget.attrs["accept"] = accept
+        self.fields["banner_color"].choices = [("", "Как у аватара"), *UserProfile.PROFILE_COLORS]
+
+    def clean_avatar_upload(self):
+        return self.prepare_upload("avatar_upload", (384, 384))
+
+    def clean_banner_upload(self):
+        return self.prepare_upload("banner_upload", (1200, 600))
+
+    def prepare_upload(self, field, size):
+        upload = self.cleaned_data[field]
+        if upload:
+            return prepare_profile_image(upload, can_use_gif=self.can_use_gif, size=size)
 
 
 class DirectMessageForm(forms.ModelForm):

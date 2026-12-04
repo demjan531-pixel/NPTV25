@@ -27,7 +27,7 @@
                 {% for message in messages %}
                     <article class="chat-message{% if message.is_me %} own-message{% endif %}" data-message-id="{{ message.id }}">
                         <a class="chat-avatar" href="{% url 'profile' message.user_id %}" aria-label="Профиль {{ message.username }}">
-                            <span class="avatar avatar-{{ message.avatar_color }}" aria-hidden="true">{{ message.display_name|first }}</span>
+                            <span class="avatar avatar-{{ message.avatar_color }}" aria-hidden="true">{% if message.avatar_image_id %}<img src="{% url 'profile_image' message.avatar_image_id %}" alt="" loading="lazy">{% else %}{{ message.display_name|first }}{% endif %}</span>
                         </a>
                         <div class="message-meta">
                             {% if message.prefix %}
@@ -50,7 +50,7 @@
                 {% endfor %}
             </div>
 
-            <form id="message-form" class="composer" data-profile-url="{% url 'profile' 0 %}" data-user-id="{{ user.pk }}" data-username="{{ user.username }}" data-is-admin="{{ is_admin|yesno:'true,false' }}">
+            <form id="message-form" class="composer" data-avatar-url="{% url 'profile_image' 0 %}" data-profile-url="{% url 'profile' 0 %}" data-user-id="{{ user.pk }}" data-username="{{ user.username }}" data-is-admin="{{ is_admin|yesno:'true,false' }}">
                 {% csrf_token %}
                 <input id="message-input" type="text" maxlength="2000" autocomplete="off" aria-label="Сообщение" placeholder="Написать сообщение…">
                 <button type="submit" class="button button-accent" disabled>Отправить</button>

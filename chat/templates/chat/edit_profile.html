@@ -1,17 +1,35 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Редактировать профиль | NPTV25{% endblock %}
 {% block content %}
 <main class="shell profile-page" id="main">
-    <section class="settings-card">
-        <h1>Редактировать профиль</h1>
-        <form class="auth-form" method="post">
-            {% csrf_token %}
-            {% include "includes/form_fields.html" %}
-            <div class="form-actions">
-                <button class="button button-accent">Сохранить</button>
-                <a class="button" href="{% url 'profile' user.pk %}">Отмена</a>
-            </div>
-        </form>
-    </section>
+    <div class="profile-editor">
+        <section class="settings-card">
+            <h1>Редактировать профиль</h1>
+            <form id="profile-form" class="auth-form" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% include "includes/form_fields.html" %}
+                <p class="field-help">JPEG, PNG, WebP. До 4 МБ на изображение. {% if form.can_use_gif %}Тебе также доступен GIF.{% else %}GIF доступен администраторам.{% endif %}</p>
+                <div class="form-actions">
+                    <button class="button button-accent">Сохранить</button>
+                    <a class="button" href="{% url 'profile' user.pk %}">Отмена</a>
+                </div>
+            </form>
+        </section>
+        <section class="profile-preview" aria-labelledby="preview-title" data-username="{{ member.username }}">
+            <h2 id="preview-title">Предпросмотр</h2>
+            <article class="profile-card">
+                {% include "chat/profile_banner.html" %}
+                <div class="profile-content">
+                    {% include "chat/avatar.html" %}
+                    <h3 data-preview-name>{{ member.profile.display_name|default:member.username }}</h3>
+                    <p class="profile-handle">@{{ member.username }}</p>
+                    <p class="profile-status" data-preview-status>{{ member.profile.status_text }}</p>
+                    <p class="profile-bio" data-preview-bio>{{ member.profile.bio }}</p>
+                </div>
+            </article>
+        </section>
+    </div>
 </main>
 {% endblock %}
+{% block scripts %}<script src="{% static 'profile-preview.js' %}" defer></script>{% endblock %}

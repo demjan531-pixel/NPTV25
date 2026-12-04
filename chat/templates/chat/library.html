@@ -12,7 +12,7 @@
     <div class="results" {% if saved_only %}data-saved-list{% endif %}>
         {% for item in page_obj %}
             <article class="result-item">
-                <div class="message-meta"><span class="avatar" aria-hidden="true">{{ item.user.username|first }}</span><strong>{{ item.user.username }}</strong>
+                <div class="message-meta">{% include "chat/avatar.html" with member=item.user %}<strong>{{ item.user.username }}</strong>
                     <time datetime="{{ item.timestamp|date:'c' }}">{{ item.timestamp|date:"d.m.Y · H:i" }}</time>
                     {% include "chat/bookmark.html" with pk=item.pk saved=item.is_saved %}
                 </div>

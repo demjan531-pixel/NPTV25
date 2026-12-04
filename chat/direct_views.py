@@ -3,14 +3,14 @@ from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.db import connection, transaction
 from django.db.models import Exists, OuterRef, Q, Subquery
-from django.http import HttpResponseBadRequest, JsonResponse
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .forms import DirectMessageForm, ProfileForm
-from .models import DirectMessage, UserProfile
+from .models import DirectMessage, ProfileImage, UserProfile
 
 
 def open_members():
@@ -26,12 +26,51 @@ def profile(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def edit_profile(request):
-    profile, _ = UserProfile.objects.get_or_create(user=request.user)
-    form = ProfileForm(request.POST if request.method == "POST" else None, instance=profile)
+    member_profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    form = ProfileForm(
+        request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
+        instance=member_profile,
+        can_use_gif=request.user.is_staff or request.user.is_superuser,
+    )
     if request.method == "POST" and form.is_valid():
-        form.save()
+        save_profile(form)
         return redirect("profile", pk=request.user.pk)
-    return render(request, "chat/edit_profile.html", {"form": form})
+    return render(request, "chat/edit_profile.html", {"form": form, "member": request.user})
+
+
+@transaction.atomic
+def save_profile(form):
+    profile = UserProfile.objects.select_for_update().get(pk=form.instance.pk)
+    editable_fields = list(form.Meta.fields)
+    for field in editable_fields:
+        setattr(profile, field, form.cleaned_data[field])
+    old_images = []
+    for slot in ("avatar", "banner"):
+        upload = form.cleaned_data[f"{slot}_upload"]
+        if not (upload or form.cleaned_data[f"remove_{slot}"]):
+            continue
+        field = f"{slot}_image"
+        old_images.append(getattr(profile, f"{field}_id"))
+        image = None
+        if upload:
+            content_type, data = upload
+            image = ProfileImage.objects.create(owner_id=profile.user_id, content_type=content_type, data=data)
+        setattr(profile, field, image)
+        editable_fields.append(field)
+    profile.save(update_fields=editable_fields)
+    if old_images:
+        ProfileImage.objects.filter(owner_id=profile.user_id, pk__in=old_images).delete()
+
+
+@login_required
+@require_GET
+def profile_image(request, pk):
+    image = get_object_or_404(ProfileImage, pk=pk, owner__is_active=True, content_type__in=("image/gif", "image/webp"))
+    response = HttpResponse(bytes(image.data), content_type=image.content_type)
+    response.headers["Cache-Control"] = "private, max-age=300"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 def thread_messages(user_id, peer_id):

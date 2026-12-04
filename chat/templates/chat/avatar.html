@@ -1,1 +1,4 @@
-<span class="avatar avatar-{{ member.profile.avatar_color|default:'violet' }}" aria-hidden="true">{{ member.profile.display_name|default:member.username|first }}</span>
+<span class="avatar avatar-{{ member.profile.avatar_color|default:'violet' }}" aria-hidden="true">
+    {% if member.profile.avatar_image_id %}<img src="{% url 'profile_image' member.profile.avatar_image_id %}" alt="">
+    {% else %}{{ member.profile.display_name|default:member.username|first }}{% endif %}
+</span>

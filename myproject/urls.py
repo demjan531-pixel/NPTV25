@@ -16,6 +16,7 @@ urlpatterns = [
     path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
     path('register/', views.register, name='register'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+    path('members/images/<int:pk>/', direct_views.profile_image, name='profile_image'),
     path('members/<int:pk>/', direct_views.profile, name='profile'),
     path('members/edit/', direct_views.edit_profile, name='edit_profile'),
     path('messages/', direct_views.inbox, name='inbox'),

@@ -3,6 +3,12 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 
 
+class ProfileImage(models.Model):
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    content_type = models.CharField(max_length=16)
+    data = models.BinaryField()
+
+
 class UserProfile(models.Model):
     user = models.OneToOneField(
         User,
@@ -22,13 +28,18 @@ class UserProfile(models.Model):
     )
     display_name = models.CharField(max_length=50, blank=True)
     bio = models.CharField(max_length=300, blank=True)
-    avatar_color = models.CharField(max_length=12, default="violet", choices=[
+    status_text = models.CharField(max_length=80, blank=True)
+    avatar_image = models.ForeignKey(ProfileImage, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    banner_image = models.ForeignKey(ProfileImage, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    PROFILE_COLORS = [
         ("violet", "Сиреневый"),
         ("blue", "Синий"),
         ("teal", "Бирюзовый"),
         ("rose", "Розовый"),
         ("amber", "Янтарный"),
-    ])
+    ]
+    avatar_color = models.CharField(max_length=12, default="violet", choices=PROFILE_COLORS)
+    banner_color = models.CharField(max_length=12, blank=True, choices=PROFILE_COLORS)
     is_muted = models.BooleanField(default=False)
     muted_until = models.DateTimeField(null=True, blank=True)
     is_banned = models.BooleanField(default=False)

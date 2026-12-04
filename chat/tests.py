@@ -140,3 +140,89 @@ class ProfilesAndMessagesTests(TestCase):
         self.client.force_login(self.alice)
         self.assertRedirects(self.client.post(reverse("vote", args=[poll.pk]), {"choice": "5"}), reverse("index"))
         self.assertEqual(Vote.objects.get(user=self.alice, poll=poll).choice, 5)
+
+
+class ProfileArtworkTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.member = User.objects.create_user("Member")
+        cls.admin = User.objects.create_user("Admin", is_staff=True)
+
+    @staticmethod
+    def image_upload(format, *, name=None, animated=False):
+        from io import BytesIO
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        image = Image.new("RGB", (40, 30), "red")
+        data = BytesIO()
+        if animated:
+            image.save(data, format, save_all=True, append_images=[Image.new("RGB", image.size, "blue")],
+                       duration=[100, 150], loop=0)
+        else:
+            image.save(data, format)
+        return SimpleUploadedFile(name or f"image.{format.lower()}", data.getvalue(), content_type="image/png")
+
+    def save(self, **fields):
+        data = {"display_name": "Ник", "status_text": "На парах", "bio": "Привет", "avatar_color": "teal", "banner_color": "blue"}
+        return self.client.post(reverse("edit_profile"), data | fields)
+
+    def test_upload_display_replace_and_remove(self):
+        from .models import ProfileImage
+
+        self.client.force_login(self.member)
+        self.assertRedirects(
+            self.save(avatar_upload=self.image_upload("PNG"), banner_upload=self.image_upload("JPEG")),
+            reverse("profile", args=[self.member.pk]),
+        )
+        profile = self.member.profile
+        avatar_id, banner_id = profile.avatar_image_id, profile.banner_image_id
+        profile_url = reverse("profile", args=[self.member.pk])
+        self.client.force_login(self.admin)
+        for artwork_id in (avatar_id, banner_id):
+            url = reverse("profile_image", args=[artwork_id])
+            self.assertContains(self.client.get(profile_url), url)
+            self.assertEqual(self.client.get(url)["Content-Type"], "image/webp")
+        self.assertContains(self.client.get(profile_url), "На парах")
+
+        self.client.force_login(self.member)
+        self.save(avatar_upload=self.image_upload("PNG"), remove_banner="on")
+        profile.refresh_from_db()
+        self.assertIsNone(profile.banner_image_id)
+        self.assertFalse(ProfileImage.objects.filter(pk__in=[avatar_id, banner_id]).exists())
+        self.assertEqual(ProfileImage.objects.get().pk, profile.avatar_image_id)
+
+    def test_gif_permission_uses_decoded_format_and_preserves_animation(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        from .models import ProfileImage
+
+        self.client.force_login(self.member)
+        response = self.save(avatar_upload=self.image_upload("GIF", name="avatar.png", animated=True))
+        self.assertContains(response, "GIF могут загружать только администраторы.")
+        self.assertFalse(ProfileImage.objects.exists())
+
+        self.client.force_login(self.admin)
+        self.assertRedirects(
+            self.save(banner_upload=self.image_upload("GIF", animated=True)),
+            reverse("profile", args=[self.admin.pk]),
+        )
+        artwork = ProfileImage.objects.get()
+        self.assertEqual(artwork.content_type, "image/gif")
+        with Image.open(BytesIO(artwork.data)) as image:
+            self.assertEqual(image.n_frames, 2)
+
+    def test_corrupt_file_leaves_existing_artwork_in_place(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        self.client.force_login(self.member)
+        self.save(avatar_upload=self.image_upload("WEBP"))
+        avatar_id = self.member.profile.avatar_image_id
+        bad_upload = SimpleUploadedFile("avatar.png", b"invalid image", content_type="image/png")
+        response = self.save(avatar_upload=bad_upload)
+        self.assertContains(response, "Не удалось открыть изображение.")
+        self.member.profile.refresh_from_db()
+        self.assertEqual(self.member.profile.avatar_image_id, avatar_id)

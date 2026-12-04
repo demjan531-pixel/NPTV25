@@ -35,6 +35,7 @@ def chat_page(request):
             "username": message.user.username,
             "display_name": getattr(profile, "display_name", "") or message.user.username,
             "avatar_color": getattr(profile, "avatar_color", "violet"),
+            "avatar_image_id": getattr(profile, "avatar_image_id", None),
             "prefix": getattr(profile, "prefix", "") or "",
             "prefix_color": getattr(profile, "prefix_color", "") or "",
             "is_admin": (

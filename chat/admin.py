@@ -19,6 +19,7 @@ class NewsMessageAdmin(admin.ModelAdmin):
 
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
+    exclude = ("avatar_image", "banner_image")
     list_display = ('user', 'prefix', 'is_muted', 'muted_until', 'is_banned')
     list_filter = ('is_banned', 'is_muted')
     search_fields = ('user__username', 'prefix')

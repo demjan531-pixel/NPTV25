@@ -64,7 +64,14 @@ function addMessage(data) {
     const avatar = document.createElement("span");
     avatar.className = "avatar avatar-" + (data.avatar_color || "violet");
     avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = Array.from(displayName)[0];
+    if (data.avatar_image_id) {
+        const image = document.createElement("img");
+        image.src = form.dataset.avatarUrl.replace("/0/", `/${data.avatar_image_id}/`);
+        image.alt = "";
+        avatar.appendChild(image);
+    } else {
+        avatar.textContent = Array.from(displayName)[0];
+    }
     avatarLink.appendChild(avatar);
 
     if (data.prefix) {

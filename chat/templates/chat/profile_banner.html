@@ -1,0 +1,3 @@
+<div class="profile-banner avatar-{{ member.profile.banner_color|default:member.profile.avatar_color|default:'violet' }}">
+    {% if member.profile.banner_image_id %}<img src="{% url 'profile_image' member.profile.banner_image_id %}" alt="">{% endif %}
+</div>

@@ -3,11 +3,12 @@
 {% block content %}
 <main class="shell profile-page" id="main">
     <article class="profile-card">
-        <div class="profile-banner avatar-{{ member.profile.avatar_color|default:'violet' }}"></div>
+        {% include "chat/profile_banner.html" %}
         <div class="profile-content">
             {% include "chat/avatar.html" %}
             <h1>{{ member.profile.display_name|default:member.username }}</h1>
             <p class="profile-handle">@{{ member.username }}{% if member.is_staff or member.is_superuser %} <span class="admin-badge">АДМИН</span>{% endif %}</p>
+            {% if member.profile.status_text %}<p class="profile-status">{{ member.profile.status_text }}</p>{% endif %}
             {% if member.profile.bio %}<h2>О себе</h2><p class="profile-bio">{{ member.profile.bio }}</p>{% endif %}
             {% if member.pk == user.pk %}
                 <a class="button button-accent" href="{% url 'edit_profile' %}">Редактировать профиль</a>
