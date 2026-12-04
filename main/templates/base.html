@@ -62,7 +62,12 @@
             </header>
             {% block content %}{% endblock %}
             {% block footer %}
-                <footer class="site-footer"><a href="{% url 'terms' %}">Пользовательское соглашение</a></footer>
+                <footer class="site-footer">
+                    <div class="shell footer-links">
+                        <a href="{% url 'terms' %}">Пользовательское соглашение</a>
+                        <a href="https://onlyfans.com/" target="_blank" rel="noopener noreferrer">OnlyFans</a>
+                    </div>
+                </footer>
             {% endblock %}
         </div>
     {% endwith %}

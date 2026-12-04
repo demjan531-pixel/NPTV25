@@ -147,7 +147,21 @@ button:disabled { opacity: .48; cursor: default; }
 .feature-chat { background: #443129; color: #ffaf93; }
 .feature-news { background: #313e4e; color: #aacded; }
 .channel-hash { font-weight: 750; font-size: 1.7rem; }
-.site-footer { display: none; }
+.site-footer {
+    margin-top: auto;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .78rem;
+}
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 18px;
+    padding-block: 14px;
+}
+.footer-links a { text-decoration: none; }
+.footer-links a:hover { color: var(--ink); text-decoration: underline; }
 .auth-page, .terms-page { flex: 1; padding-block: 42px 64px; }
 
 .auth-layout {
@@ -367,7 +381,7 @@ button:disabled { opacity: .48; cursor: default; }
     .header-actions .button { min-height: 35px; padding: 6px 10px; font-size: .77rem; }
     .account-name { max-width: 90px; font-size: .77rem; }
     .breadcrumb { gap: 6px; font-size: .75rem; }
-    .site-footer { display: block; padding: 15px; margin-top: auto; color: var(--muted); text-align: center; font-size: .78rem; }
+    .footer-links { justify-content: center; }
     .shell:not(.room-layout) { width: calc(100% - 28px); }
     .home { padding-block: 17px 20px; }
     .auth-layout { grid-template-columns: minmax(0, 1fr); max-width: 470px; }
