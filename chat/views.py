@@ -10,7 +10,7 @@ def chat_page(request):
     recent_messages = (
         Message.objects
         .select_related("user")
-        .order_by("-timestamp")[:100]
+        .order_by("-timestamp", "-pk")[:100]
     )
 
     messages = []
@@ -53,12 +53,12 @@ def news_page(request):
     recent_news = (
         NewsMessage.objects
         .select_related("user")
-        .order_by("-timestamp")[:100]
+        .order_by("-timestamp", "-pk")[:100]
     )
 
     news = []
 
-    for item in reversed(list(recent_news)):
+    for item in recent_news:
         profile, _ = UserProfile.objects.get_or_create(user=item.user)
 
         news.append({

@@ -1,51 +1,19 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Регистрация | NPTV25</title>
-    <link rel="stylesheet" href="{% static 'styles.css' %}">
-</head>
-<body>
+{% extends "registration/base.html" %}
 
-    <header class="header">
-        <div class="header-left">
-            <span class="logo">NPTV25</span>
-            <nav class="nav-links">
-                <a href="{% url 'index' %}">Главная</a>
-            </nav>
+{% block title %}Регистрация | NPTV25{% endblock %}
+
+{% block auth_content %}
+    <h1 id="auth-title">Регистрация</h1>
+    <p class="auth-description">Создай аккаунт, чтобы присоединиться к группе.</p>
+    <form method="post" class="auth-form">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <div class="agreement">
+            <input id="agreement" type="checkbox" name="agreement" required{% if request.POST.agreement %} checked{% endif %}>
+            <label for="agreement">Я принимаю <a href="{% url 'terms' %}" target="_blank" rel="noopener noreferrer">пользовательское соглашение</a>.</label>
         </div>
-    </header>
-
-    <main class="main-content">
-        <div class="card">
-            <h1>Регистрация</h1>
-
-            <form method="post">
-                {% csrf_token %}
-                {{ form.as_p }}
-
-                <!-- Чекбокс и текст соглашения -->
-                <div style="margin: 15px 0; font-size: 0.9rem; text-align: left;">
-                    <label style="cursor: pointer;">
-                        <input type="checkbox" required> 
-                        Продолжая регистрацию, я соглашаюсь с <a href="{% url 'terms' %}" target="_blank" style="color: #bb86fc;">пользовательским соглашением</a>
-                    </label>
-                </div>
-
-                <button type="submit" class="btn" style="width: 100%;">Зарегистрироваться</button>
-            </form>
-
-            <div style="margin-top: 15px;">
-                <a href="{% url 'login' %}" style="color: #b0b0b0; font-size: 0.9rem;">Уже есть аккаунт?</a>
-            </div>
-        </div>
-    </main>
-
-    <footer class="footer">
-        <p>&copy; Все права защищены и т.д.</p>
-    </footer>
-
-</body>
-</html>
+        <button type="submit" class="button button-accent">Зарегистрироваться <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-alternative">Уже есть аккаунт? <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}">Войти</a></p>
+{% endblock %}

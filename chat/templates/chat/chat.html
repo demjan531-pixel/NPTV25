@@ -1,67 +1,34 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Чат | NPTV25</title>
-    <link rel="stylesheet" href="{% static 'styles.css' %}">
-    <style>
-        .user-prefix {
-            display: inline-flex;
-            align-items: center;
-            margin-right: 6px;
-            padding: 2px 7px;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, 0.10);
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.3px;
-            vertical-align: middle;
-        }
-    </style>
-</head>
-<body class="chat-page">
-    <header class="header">
-        <div class="header-left">
-            <a class="logo" href="{% url 'index' %}">NPTV25</a>
-            <nav class="nav-links">
-                <a href="{% url 'index' %}">Главная</a>
-                <a href="{% url 'chat' %}">Чат</a>
-                <a href="{% url 'news' %}">Новости</a>
-                <a href="https://xn--80aneakq8a4c.xn--p1ai/" target="_blank">Бесплатные роблоксы</a>
-            </nav>
-        </div>
-        <div class="header-right">
-            <span class="user-name">Привет, {{ user.username }}!</span>
-            <form action="{% url 'logout' %}" method="post" style="display:inline;">
-                {% csrf_token %}
-                <button type="submit" class="btn-outline">Выйти</button>
-            </form>
-        </div>
-    </header>
-    <main class="chat-layout">
-        <aside class="chat-sidebar">
+
+{% block title %}Общий чат | NPTV25{% endblock %}
+{% block body_class %}room-page{% endblock %}
+
+{% block content %}
+    <main id="main" class="shell room-layout chat-layout">
+        <aside class="chat-sidebar" aria-labelledby="online-title">
             <div class="chat-sidebar-title">
-                <span>АКТИВНЫЕ ПОЛЬЗОВАТЕЛИ</span>
+                <h2 id="online-title">Сейчас онлайн</h2>
                 <span id="online-count" class="online-count">0</span>
             </div>
             <div id="active-users" class="active-users"></div>
         </aside>
-        <section class="chat-panel">
-            <div class="chat-header">
+
+        <section class="room-panel" aria-labelledby="chat-title">
+            <div class="room-heading">
                 <div>
-                    <h1>Общий чат</h1>
-                    <p>Все пользователи сайта общаются здесь</p>
+                    <h1 id="chat-title">Общий чат</h1>
+                    <p>Переписка группы NPTV25</p>
                 </div>
-                <span id="connection-status" class="connection-status">Подключение...</span>
+                <span id="connection-status" class="connection-status" role="status">Подключение…</span>
             </div>
-            <div id="messages" class="chat-messages">
+
+            <div id="messages" class="room-messages" role="log" aria-label="Сообщения" tabindex="0">
                 {% for message in messages %}
-                    <article class="chat-message {% if message.is_me %}own-message{% endif %}" data-message-id="{{ message.id }}">
+                    <article class="chat-message{% if message.is_me %} own-message{% endif %}" data-message-id="{{ message.id }}">
                         <div class="message-meta">
                             {% if message.prefix %}
-                                <span class="user-prefix" style="color: {{ message.prefix_color|default:'' }};">{{ message.prefix }}</span>
+                                <span class="user-prefix" style="color: {{ message.prefix_color }};">{{ message.prefix }}</span>
                             {% endif %}
                             <strong>{{ message.username }}</strong>
                             {% if message.is_admin %}
@@ -75,274 +42,18 @@
                         <div class="message-text">{{ message.text }}</div>
                     </article>
                 {% empty %}
-                    <div id="empty-chat" class="empty-chat">Пока сообщений нет. Напиши первым 👋</div>
+                    {% include "chat/chat_empty.html" %}
                 {% endfor %}
             </div>
-            <form id="message-form" class="chat-form">
-                <input id="message-input" type="text" maxlength="2000" autocomplete="off" placeholder="Написать сообщение...">
-                <button type="submit" class="btn-primary">➤</button>
+
+            <form id="message-form" class="composer" data-username="{{ user.username }}" data-is-admin="{{ is_admin|yesno:'true,false' }}">
+                <input id="message-input" type="text" maxlength="2000" autocomplete="off" aria-label="Сообщение" placeholder="Написать сообщение…">
+                <button type="submit" class="button button-accent" disabled>Отправить</button>
             </form>
+            <template id="chat-empty-state">{% include "chat/chat_empty.html" %}</template>
         </section>
     </main>
-<script>
-    const messages = document.getElementById("messages");
-    const form = document.getElementById("message-form");
-    const input = document.getElementById("message-input");
-    const activeUsers = document.getElementById("active-users");
-    const onlineCount = document.getElementById("online-count");
-    const status = document.getElementById("connection-status");
-    const currentUsername = "{{ user.username|escapejs }}";
-    const currentUserIsAdmin = {{ is_admin|yesno:"true,false" }};
-    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-    let socket = null;
-    let reconnectTimer = null;
-    let heartbeatTimer = null;
+{% endblock %}
 
-    function isNearBottom() {
-        return messages.scrollHeight - messages.scrollTop - messages.clientHeight < 100;
-    }
-
-    function scrollToBottom(force = false) {
-        if (force || isNearBottom()) messages.scrollTop = messages.scrollHeight;
-    }
-
-    function removeEmptyState() {
-        const empty = document.getElementById("empty-chat");
-        if (empty) empty.remove();
-    }
-
-    function addDeleteButton(meta, id) {
-        if (!currentUserIsAdmin) return;
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "delete-message";
-        button.dataset.deleteId = id;
-        button.title = "Удалить сообщение";
-        button.setAttribute("aria-label", "Удалить сообщение");
-        button.textContent = "×";
-        meta.appendChild(button);
-    }
-
-    function addMessage(data) {
-        const shouldScroll = isNearBottom();
-        removeEmptyState();
-
-        if (messages.querySelector(`[data-message-id="${CSS.escape(String(data.id))}"]`)) return;
-
-        const article = document.createElement("article");
-        article.className = "chat-message" + (data.is_me ? " own-message" : "");
-        article.dataset.messageId = data.id;
-
-        const meta = document.createElement("div");
-        meta.className = "message-meta";
-
-        if (data.prefix) {
-            const prefix = document.createElement("span");
-            prefix.className = "user-prefix";
-            prefix.textContent = data.prefix;
-            if (data.prefix_color) prefix.style.color = data.prefix_color;
-            meta.appendChild(prefix);
-        }
-
-        const username = document.createElement("strong");
-        username.textContent = data.username;
-        meta.appendChild(username);
-
-        if (data.is_admin) {
-            const badge = document.createElement("span");
-            badge.className = "admin-badge";
-            badge.textContent = "АДМИН";
-            meta.appendChild(badge);
-        }
-
-        const time = document.createElement("time");
-        time.textContent = data.created_at;
-        meta.appendChild(time);
-        addDeleteButton(meta, data.id);
-
-        const text = document.createElement("div");
-        text.className = "message-text";
-        text.textContent = data.text;
-
-        article.append(meta, text);
-        messages.appendChild(article);
-        scrollToBottom(shouldScroll);
-    }
-
-    function removeMessage(id) {
-        const article = messages.querySelector(`[data-message-id="${CSS.escape(String(id))}"]`);
-        if (article) article.remove();
-
-        if (!messages.querySelector(".chat-message")) {
-            const empty = document.createElement("div");
-            empty.id = "empty-chat";
-            empty.className = "empty-chat";
-            empty.textContent = "Пока сообщений нет. Напиши первым 👋";
-            messages.appendChild(empty);
-        }
-    }
-
-    function renderUsers(users) {
-        activeUsers.replaceChildren();
-        onlineCount.textContent = users.length;
-
-        users.forEach(user => {
-            const item = document.createElement("div");
-            item.className = "active-user";
-
-            const dot = document.createElement("span");
-            dot.className = "online-dot";
-
-            if (user.prefix) {
-                const prefix = document.createElement("span");
-                prefix.className = "user-prefix";
-                prefix.textContent = user.prefix;
-                if (user.prefix_color) prefix.style.color = user.prefix_color;
-                item.appendChild(prefix);
-            }
-
-            const name = document.createElement("span");
-            name.className = "active-user-name";
-            name.textContent = user.username;
-
-            if (user.username === currentUsername) name.classList.add("current-user");
-
-            item.append(dot, name);
-
-            if (user.is_admin) {
-                const badge = document.createElement("span");
-                badge.className = "admin-badge user-admin-badge";
-                badge.textContent = "АДМИН";
-                item.appendChild(badge);
-            }
-
-            activeUsers.appendChild(item);
-        });
-    }
-
-    function updateStatus(text, connected = false) {
-        status.textContent = text;
-        status.classList.toggle("connected", connected);
-    }
-
-    function startHeartbeat() {
-        clearInterval(heartbeatTimer);
-        heartbeatTimer = setInterval(() => {
-            if (socket && socket.readyState === WebSocket.OPEN) {
-                socket.send(JSON.stringify({type: "heartbeat"}));
-            }
-        }, 15000);
-    }
-
-    function showSystemMessage(text, error = false) {
-        const article = document.createElement("article");
-        article.className = "chat-message";
-
-        const meta = document.createElement("div");
-        meta.className = "message-meta";
-
-        const username = document.createElement("strong");
-        username.textContent = "Система";
-
-        const message = document.createElement("div");
-        message.className = "message-text";
-        message.textContent = text;
-        if (error) message.style.color = "#ff6b6b";
-
-        meta.appendChild(username);
-        article.append(meta, message);
-        messages.appendChild(article);
-        scrollToBottom(true);
-    }
-
-    function connectSocket() {
-        if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
-
-        updateStatus("Подключение...");
-        socket = new WebSocket(`${protocol}://${window.location.host}/ws/chat/`);
-
-        socket.addEventListener("open", () => {
-            updateStatus("В сети", true);
-            startHeartbeat();
-            input.focus();
-            scrollToBottom(true);
-        });
-
-        socket.addEventListener("close", event => {
-            clearInterval(heartbeatTimer);
-
-            if (event.code === 4401) {
-                updateStatus("Нужна авторизация");
-                return;
-            }
-            if (event.code === 4403) {
-                updateStatus("Чат недоступен");
-                return;
-            }
-
-            updateStatus("Нет соединения");
-            clearTimeout(reconnectTimer);
-            reconnectTimer = setTimeout(connectSocket, 2000);
-        });
-
-        socket.addEventListener("error", () => updateStatus("Ошибка соединения"));
-
-        socket.addEventListener("message", event => {
-            const data = JSON.parse(event.data);
-
-            if (data.type === "message") addMessage(data);
-            if (data.type === "message_deleted") removeMessage(data.id);
-
-            if (data.type === "chat_cleared") {
-                messages.innerHTML = "";
-                const empty = document.createElement("div");
-                empty.id = "empty-chat";
-                empty.className = "empty-chat";
-                empty.textContent = "Пока сообщений нет. Напиши первым 👋";
-                messages.appendChild(empty);
-            }
-
-            if (data.type === "presence") renderUsers(data.users);
-            if (data.type === "system") showSystemMessage(data.message, data.error);
-
-            if (data.type === "force_disconnect") {
-                alert(data.reason || "Ты отключён от чата.");
-                socket.close();
-            }
-        });
-    }
-
-    form.addEventListener("submit", event => {
-        event.preventDefault();
-        const text = input.value.trim();
-
-        if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
-
-        socket.send(JSON.stringify({type: "message", message: text}));
-        input.value = "";
-        input.focus();
-    });
-
-    messages.addEventListener("click", event => {
-        const button = event.target.closest("[data-delete-id]");
-        if (!button || !currentUserIsAdmin) return;
-        if (!socket || socket.readyState !== WebSocket.OPEN) return;
-
-        const id = Number(button.dataset.deleteId);
-        if (!Number.isInteger(id)) return;
-
-        socket.send(JSON.stringify({type: "delete_message", id:id}));
-    });
-
-    input.addEventListener("keydown", event => {
-        if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            form.requestSubmit();
-        }
-    });
-
-    connectSocket();
-    scrollToBottom(true);
-</script>
-</body>
-</html>
+{% block footer %}{% endblock %}
+{% block scripts %}<script src="{% static 'chat.js' %}" defer></script>{% endblock %}
